@@ -39,15 +39,15 @@ func (a *App) commentAddCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			issueKey := model.FormatIssueKey(ref.ProjectKey, ref.Number)
 			return a.withStore(func(s *store.Store) error {
 				c, err := s.AddComment(ref.ProjectKey, ref.Number, body)
 				if err != nil {
 					return err
 				}
-				if !a.Quiet {
-					fmt.Fprintf(a.Stdout, "Created comment #%d on %s\n", c.ID, model.FormatIssueKey(ref.ProjectKey, ref.Number))
-				}
-				return nil
+				return a.emit(commentJSON(c, issueKey), true, func() {
+					fmt.Fprintf(a.Stdout, "Created comment #%d on %s\n", c.ID, issueKey)
+				})
 			})
 		},
 	}
@@ -66,13 +66,18 @@ func (a *App) commentListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			issueKey := model.FormatIssueKey(ref.ProjectKey, ref.Number)
 			return a.withStore(func(s *store.Store) error {
 				cs, err := s.ListComments(ref.ProjectKey, ref.Number)
 				if err != nil {
 					return err
 				}
-				printCommentList(a.Stdout, cs)
-				return nil
+				if cs == nil {
+					cs = []model.Comment{}
+				}
+				return a.emitAlways(commentsJSON(cs, issueKey), func() {
+					printCommentList(a.Stdout, cs)
+				})
 			})
 		},
 	}
@@ -101,10 +106,9 @@ func (a *App) commentEditCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				if !a.Quiet {
+				return a.emit(commentJSON(c, ""), true, func() {
 					fmt.Fprintf(a.Stdout, "Updated comment #%d\n", c.ID)
-				}
-				return nil
+				})
 			})
 		},
 	}
@@ -127,10 +131,9 @@ func (a *App) commentRmCmd() *cobra.Command {
 				if err := s.DeleteComment(id); err != nil {
 					return err
 				}
-				if !a.Quiet {
+				return a.emit(deletedJSON(fmt.Sprintf("#%d", id)), true, func() {
 					fmt.Fprintf(a.Stdout, "Deleted comment #%d\n", id)
-				}
-				return nil
+				})
 			})
 		},
 	}

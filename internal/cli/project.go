@@ -41,10 +41,9 @@ func (a *App) projectCreateCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				if !a.Quiet {
+				return a.emit(projectJSON(p, nil), true, func() {
 					fmt.Fprintf(a.Stdout, "Created project %s  %s\n", p.Key, p.Name)
-				}
-				return nil
+				})
 			})
 		},
 	}
@@ -64,8 +63,9 @@ func (a *App) projectListCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				printProjectTable(a.Stdout, ps)
-				return nil
+				return a.emitAlways(projectsJSON(ps), func() {
+					printProjectTable(a.Stdout, ps)
+				})
 			})
 		},
 	}
@@ -88,18 +88,19 @@ func (a *App) projectShowCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				fmt.Fprintf(a.Stdout, "%s  %s\n", p.Key, p.Name)
-				if p.Description != "" {
-					fmt.Fprintf(a.Stdout, "%s\n", p.Description)
-				}
-				arch := "no"
-				if p.Archived {
-					arch = "yes"
-				}
-				fmt.Fprintf(a.Stdout, "Archived: %s\n", arch)
-				fmt.Fprintf(a.Stdout, "Issues: %d\n", n)
-				fmt.Fprintf(a.Stdout, "Next number: %d\n", p.NextIssueNumber)
-				return nil
+				return a.emitAlways(projectJSON(p, &n), func() {
+					fmt.Fprintf(a.Stdout, "%s  %s\n", p.Key, p.Name)
+					if p.Description != "" {
+						fmt.Fprintf(a.Stdout, "%s\n", p.Description)
+					}
+					arch := "no"
+					if p.Archived {
+						arch = "yes"
+					}
+					fmt.Fprintf(a.Stdout, "Archived: %s\n", arch)
+					fmt.Fprintf(a.Stdout, "Issues: %d\n", n)
+					fmt.Fprintf(a.Stdout, "Next number: %d\n", p.NextIssueNumber)
+				})
 			})
 		},
 	}
@@ -116,10 +117,9 @@ func (a *App) projectRenameCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				if !a.Quiet {
+				return a.emit(projectJSON(p, nil), true, func() {
 					fmt.Fprintf(a.Stdout, "Renamed project %s → %s\n", p.Key, p.Name)
-				}
-				return nil
+				})
 			})
 		},
 	}
@@ -136,10 +136,9 @@ func (a *App) projectArchiveCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				if !a.Quiet {
+				return a.emit(projectJSON(p, nil), true, func() {
 					fmt.Fprintf(a.Stdout, "Archived project %s\n", p.Key)
-				}
-				return nil
+				})
 			})
 		},
 	}
@@ -156,10 +155,9 @@ func (a *App) projectUnarchiveCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				if !a.Quiet {
+				return a.emit(projectJSON(p, nil), true, func() {
 					fmt.Fprintf(a.Stdout, "Unarchived project %s\n", p.Key)
-				}
-				return nil
+				})
 			})
 		},
 	}
@@ -177,10 +175,9 @@ func (a *App) projectRmCmd() *cobra.Command {
 				if err := s.DeleteProject(args[0], force); err != nil {
 					return err
 				}
-				if !a.Quiet {
+				return a.emit(deletedJSON(key), true, func() {
 					fmt.Fprintf(a.Stdout, "Deleted project %s\n", key)
-				}
-				return nil
+				})
 			})
 		},
 	}

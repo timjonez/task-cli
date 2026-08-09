@@ -78,10 +78,9 @@ func (a *App) issueCreateCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				if !a.Quiet {
+				return a.emit(issueJSON(iss, nil), true, func() {
 					fmt.Fprintf(a.Stdout, "Created %s  %s\n", iss.Key(), iss.Title)
-				}
-				return nil
+				})
 			})
 		},
 	}
@@ -143,8 +142,9 @@ func (a *App) issueListCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				printIssueTable(a.Stdout, issues)
-				return nil
+				return a.emitAlways(issuesJSON(issues), func() {
+					printIssueTable(a.Stdout, issues)
+				})
 			})
 		},
 	}
@@ -180,8 +180,18 @@ func (a *App) issueShowCmd() *cobra.Command {
 						return err
 					}
 				}
-				printIssueDetail(a.Stdout, iss, comments, !noComments)
-				return nil
+				// Pass empty slice (not nil) when showing comments so JSON includes "comments":[]
+				var commentsForJSON []model.Comment
+				if !noComments {
+					if comments == nil {
+						commentsForJSON = []model.Comment{}
+					} else {
+						commentsForJSON = comments
+					}
+				}
+				return a.emitAlways(issueJSON(iss, commentsForJSON), func() {
+					printIssueDetail(a.Stdout, iss, comments, !noComments)
+				})
 			})
 		},
 	}
@@ -237,10 +247,9 @@ func (a *App) issueEditCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				if !a.Quiet {
+				return a.emit(issueJSON(iss, nil), true, func() {
 					fmt.Fprintf(a.Stdout, "Updated %s\n", iss.Key())
-				}
-				return nil
+				})
 			})
 		},
 	}
@@ -275,10 +284,9 @@ func (a *App) issueStatusCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				if !a.Quiet {
+				return a.emit(issueJSON(iss, nil), true, func() {
 					fmt.Fprintf(a.Stdout, "%s → %s\n", iss.Key(), iss.Status)
-				}
-				return nil
+				})
 			})
 		},
 	}
@@ -299,10 +307,9 @@ func (a *App) issueStatusShortcutCmd(use, status string) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				if !a.Quiet {
+				return a.emit(issueJSON(iss, nil), true, func() {
 					fmt.Fprintf(a.Stdout, "%s → %s\n", iss.Key(), iss.Status)
-				}
-				return nil
+				})
 			})
 		},
 	}
@@ -318,14 +325,14 @@ func (a *App) issueRmCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			key := model.FormatIssueKey(ref.ProjectKey, ref.Number)
 			return a.withStore(func(s *store.Store) error {
 				if err := s.DeleteIssue(ref.ProjectKey, ref.Number); err != nil {
 					return err
 				}
-				if !a.Quiet {
-					fmt.Fprintf(a.Stdout, "Deleted %s\n", model.FormatIssueKey(ref.ProjectKey, ref.Number))
-				}
-				return nil
+				return a.emit(deletedJSON(key), true, func() {
+					fmt.Fprintf(a.Stdout, "Deleted %s\n", key)
+				})
 			})
 		},
 	}

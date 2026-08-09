@@ -109,6 +109,42 @@ taskcli db path
 taskcli completion bash|zsh|fish
 ```
 
+## JSON mode
+
+Global `--json` emits machine-readable JSON on **stdout**. Human tables are the default.
+
+- Lists → JSON arrays; show/create/update → single objects
+- `due_on` is always `YYYY-MM-DD` or `null` (never relative text)
+- Empty lists are `[]`, not omitted nulls
+- Errors → JSON on **stderr**: `{"error":"...","code":"not_found|conflict|invalid|not_empty|archived|error"}` with non-zero exit
+- Deletes → `{"deleted":"ENG-1"}` (or project key / label name / `#id` for comments)
+
+```bash
+taskcli --json list ENG
+taskcli --json create ENG "Ship OAuth" --priority high -l backend
+taskcli --json show ENG-1
+taskcli --json start ENG-1
+```
+
+Example create response:
+
+```json
+{
+  "key": "ENG-1",
+  "project_key": "ENG",
+  "number": 1,
+  "title": "Ship OAuth",
+  "description": "",
+  "status": "todo",
+  "priority": "high",
+  "due_on": null,
+  "completed_at": null,
+  "labels": ["backend"],
+  "created_at": "2026-08-08T19:00:00Z",
+  "updated_at": "2026-08-08T19:00:00Z"
+}
+```
+
 ## Due dates
 
 `--due` accepts:

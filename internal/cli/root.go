@@ -20,8 +20,10 @@ type App struct {
 	Stderr io.Writer
 	// DBPath is resolved after flag parsing.
 	DBPath string
-	// Quiet suppresses non-essential output.
+	// Quiet suppresses non-essential human output (ignored for --json results).
 	Quiet bool
+	// JSON enables machine-readable JSON on stdout (errors as JSON on stderr).
+	JSON bool
 
 	// openStore is overridable in tests.
 	openStore func(path string) (*store.Store, error)
@@ -48,7 +50,11 @@ func (a *App) Execute(args []string) int {
 	if err := root.Execute(); err != nil {
 		// cobra already prints usage for flag errors; print our domain errors once.
 		if !errors.Is(err, errSilent) {
-			fmt.Fprintln(a.Stderr, err.Error())
+			if a.JSON {
+				a.writeJSONError(err)
+			} else {
+				fmt.Fprintln(a.Stderr, err.Error())
+			}
 		}
 		return 1
 	}
@@ -69,7 +75,8 @@ func (a *App) rootCmd() *cobra.Command {
 
 	defaultDB := defaultDBPath()
 	root.PersistentFlags().StringVar(&a.DBPath, "db", "", "path to SQLite database (default: "+defaultDB+")")
-	root.PersistentFlags().BoolVarP(&a.Quiet, "quiet", "q", false, "minimal output")
+	root.PersistentFlags().BoolVarP(&a.Quiet, "quiet", "q", false, "minimal human output")
+	root.PersistentFlags().BoolVar(&a.JSON, "json", false, "JSON output on stdout; errors as JSON on stderr")
 
 	root.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
 		if a.DBPath == "" {
@@ -119,8 +126,10 @@ func (a *App) versionCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
 		Short: "Print version",
-		Run: func(cmd *cobra.Command, args []string) {
-			fmt.Fprintln(a.Stdout, Version)
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return a.emitAlways(map[string]string{"version": Version}, func() {
+				fmt.Fprintln(a.Stdout, Version)
+			})
 		},
 	}
 }
@@ -133,8 +142,10 @@ func (a *App) dbCmd() *cobra.Command {
 	cmd.AddCommand(&cobra.Command{
 		Use:   "path",
 		Short: "Print resolved database path",
-		Run: func(cmd *cobra.Command, args []string) {
-			fmt.Fprintln(a.Stdout, a.DBPath)
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return a.emitAlways(map[string]string{"path": a.DBPath}, func() {
+				fmt.Fprintln(a.Stdout, a.DBPath)
+			})
 		},
 	})
 	return cmd

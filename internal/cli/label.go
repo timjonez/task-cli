@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
+	"github.com/timjonez/task-cli/internal/model"
 	"github.com/timjonez/task-cli/internal/store"
 )
 
@@ -28,14 +29,18 @@ func (a *App) labelListCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				if len(labels) == 0 {
-					fmt.Fprintln(a.Stdout, "(no labels)")
-					return nil
+				if labels == nil {
+					labels = []model.Label{}
 				}
-				for _, l := range labels {
-					fmt.Fprintln(a.Stdout, l.Name)
-				}
-				return nil
+				return a.emitAlways(labelsJSON(labels), func() {
+					if len(labels) == 0 {
+						fmt.Fprintln(a.Stdout, "(no labels)")
+						return
+					}
+					for _, l := range labels {
+						fmt.Fprintln(a.Stdout, l.Name)
+					}
+				})
 			})
 		},
 	}
@@ -52,10 +57,9 @@ func (a *App) labelRmCmd() *cobra.Command {
 				if err := s.DeleteLabel(args[0], force); err != nil {
 					return err
 				}
-				if !a.Quiet {
+				return a.emit(deletedJSON(args[0]), true, func() {
 					fmt.Fprintf(a.Stdout, "Deleted label %q\n", args[0])
-				}
-				return nil
+				})
 			})
 		},
 	}
